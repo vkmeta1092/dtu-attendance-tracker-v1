@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DTU Attendance Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1F4E79">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EAEFF2;--surface:#fff;--ink:#12212B;--muted:#55666F;--line:#C3CFD6;
+  --accent:#1F4E79;--on-accent:#fff;--ok:#1B7A43;--ok-bg:#E7F5EC;
+  --warn:#946200;--warn-bg:#FFF6E0;--danger:#B3261E;--danger-bg:#FCEAE9;
+  --crit:#7D1212;--crit-bg:#F8D4D4;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0F1A21;--surface:#17252E;--ink:#E6EEF2;--muted:#9AAAB4;--line:#2D404B;
+    --accent:#8DBCE8;--on-accent:#0F1A21;--ok:#6AD092;--ok-bg:#143222;
+    --warn:#F4C86A;--warn-bg:#332811;--danger:#FF8A80;--danger-bg:#3A1B1A;
+    --crit:#FF9B9B;--crit-bg:#4D1616;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+nav{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+nav a{color:var(--accent);text-decoration:none;font-weight:600;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+nav a.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px}
+h1{font-weight:800;font-size:clamp(26px,5vw,36px);margin:0}
+h2{font-size:19px;font-weight:700;margin:0 0 12px}
+.badge{display:inline-block;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--line)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:22px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.date-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+input[type="date"]{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-height:40px}
+button{font:inherit;cursor:pointer;border-radius:4px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 12px;min-height:38px;font-weight:600}
+button.active-p{background:var(--ok);border-color:var(--ok);color:#fff}
+button.active-a{background:var(--danger);border-color:var(--danger);color:#fff}
+button.active-c{background:var(--muted);border-color:var(--muted);color:#fff}
+button.hol-on{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+button.edit-btn{border-color:transparent;padding:2px 6px;min-height:28px;color:var(--accent);font-size:13px}
+button.google-btn{border-color:var(--accent);color:var(--accent);font-size:13px;padding:6px 12px;min-height:34px}
+button.google-btn:disabled{opacity:.8;cursor:default}
+.class-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.class-row:last-child{border:0}
+.btn-group{display:flex;gap:6px;flex-wrap:wrap}
+.alert-item{padding:10px 14px;border-radius:4px;margin-bottom:8px;font-size:14px;font-weight:600}
+.alert-warning{background:var(--warn-bg);color:var(--warn);border-left:4px solid var(--warn)}
+.alert-danger{background:var(--danger-bg);color:var(--danger);border-left:4px solid var(--danger)}
+.alert-critical{background:var(--crit-bg);color:var(--crit);border-left:4px solid var(--crit)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px}
+.card-title{font-weight:700;font-size:17px;line-height:1.25}
+.overall{font-size:22px;font-weight:800;white-space:nowrap}
+.comp{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.pill{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}
+.pill.safe{background:var(--ok-bg);color:var(--ok)}
+.pill.warning{background:var(--warn-bg);color:var(--warn)}
+.pill.danger{background:var(--danger-bg);color:var(--danger)}
+.pill.critical{background:var(--crit-bg);color:var(--crit)}
+.empty{padding:20px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <nav>
+    <a href="index.html" class="active">Dashboard &amp; Marking</a>
+    <a href="semester-setup.html">Semester &amp; Holidays</a>
+    <a href="timetable-upload-v4.html">Timetable Setup</a>
+  </nav>
+
+  <header>
+    <div>
+      <h1>DTU Attendance</h1>
+      <div class="muted small" id="groupLabel">No timetable saved yet</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="badge" id="checkpointBadge">Target: 75%</span>
+      <span class="badge" id="syncBadge">Local mode</span>
+      <button type="button" class="google-btn" id="googleBtn">Sign in with Google</button>
+    </div>
+  </header>
+
+  <div id="alertsStrip"></div>
+
+  <!-- Today's Classes (Daily Marking) -->
+  <section class="panel">
+    <div class="date-bar">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0">Daily check-in</h2>
+        <input type="date" id="pickDate">
+      </div>
+      <button type="button" id="toggleHol">Mark day as Holiday</button>
+    </div>
+    <div id="dayClasses"></div>
+  </section>
+
+  <!-- Dashboard Subject Cards -->
+  <section>
+    <h2>Your subjects (weighted overall + individual)</h2>
+    <div class="cards" id="cards"></div>
+  </section>
+</main>
+
+<script type="module">
+import { evaluateAlert, calcWeightedOverall } from "./attendance.mjs";
+import { signInWithGoogle, getVerifiedGoogleSession } from "./auth.js";
+import { markDirty, syncNow, initAutoSync } from "./sync.js";
+
+const $ = id => document.getElementById(id);
+const KIND_LABEL = { lecture: "Lecture", tutorial: "Tutorial", lab: "Lab" };
+
+const setSync = (txt) => { $("syncBadge").textContent = txt; };
+$("googleBtn").onclick = () => signInWithGoogle().catch(e => alert(e.message));
+
+getVerifiedGoogleSession().then(s => {
+  if (s) {
+    $("googleBtn").textContent = s.user.email;
+    $("googleBtn").disabled = true;
+    initAutoSync(setSync);
+  }
+}).catch(() => {});
+
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+};
+const jsDayToTt = iso => {
+  const [y,m,d] = iso.split("-").map(Number);
+  const g = new Date(y, m-1, d).getDay(); // 0=Sun..6=Sat
+  return g === 0 ? -1 : g - 1; // 0=Mon..5=Sat
+};
+
+const tt = JSON.parse(localStorage.getItem("dtu-timetable") || "null");
+let sem = JSON.parse(localStorage.getItem("dtu-semester") || "null") || {
+  startDate: "2026-08-25",
+  midTermDate: "2026-10-15",
+  endDate: "2026-12-04",
+  holidays: []
+};
+let names = JSON.parse(localStorage.getItem("dtu-subject-names") || "{}");
+let records = JSON.parse(localStorage.getItem("dtu-records") || "{}");
+
+const mySlots = tt?.slots ? tt.slots.filter(s => !tt.group || !s.group || s.group === tt.group) : [];
+const getName = code => names[code] || code;
+const isHoliday = iso => (sem.holidays || []).some(h => h.date === iso);
+const getHolName = iso => (sem.holidays || []).find(h => h.date === iso)?.name || "Holiday";
+const recKey = (iso, s) => `${iso}|${s.code}|${s.kind}|${s.start}`;
+
+function touchSync() {
+  markDirty();
+  if (navigator.onLine) syncNow(setSync);
+  else setSync("Offline — saved locally");
+}
+
+function countRemainingClasses(code, kind, fromIso) {
+  if (!sem.endDate || fromIso > sem.endDate) return 0;
+  let count = 0;
+  const start = new Date(fromIso + "T00:00:00");
+  start.setDate(start.getDate() + 1);
+  const end = new Date(sem.endDate + "T00:00:00");
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    if (isHoliday(iso)) continue;
+    const dayIdx = jsDayToTt(iso);
+    if (dayIdx < 0) continue;
+    count += mySlots.filter(s => s.day === dayIdx && s.code === code && s.kind === kind).length;
+  }
+  return count;
+}
+
+function renderDay() {
+  const iso = $("pickDate").value;
+  const container = $("dayClasses");
+  container.textContent = "";
+
+  if (!mySlots.length) {
+    container.innerHTML = `<div class="empty">No timetable saved yet. Open <a href="timetable-upload-v4.html">Timetable Setup</a> to import yours.</div>`;
+    return;
+  }
+
+  const hol = isHoliday(iso);
+  const holBtn = $("toggleHol");
+  holBtn.textContent = hol ? `Holiday: ${getHolName(iso)} (undo)` : "Mark day as Holiday";
+  holBtn.className = hol ? "hol-on" : "";
+
+  if (hol) {
+    container.innerHTML = `<div class="empty">Marked as holiday (${getHolName(iso)}). Classes today are skipped automatically.</div>`;
+    return;
+  }
+
+  const dayIdx = jsDayToTt(iso);
+  const todays = mySlots.filter(s => s.day === dayIdx).sort((a,b) => a.start.localeCompare(b.start));
+  if (!todays.length) {
+    container.innerHTML = `<div class="empty">No classes scheduled on this day.</div>`;
+    return;
+  }
+
+  for (const s of todays) {
+    const key = recKey(iso, s);
+    const status = records[key] || "";
+    const row = document.createElement("div");
+    row.className = "class-row";
+    const info = document.createElement("div");
+    info.innerHTML = `<strong>${getName(s.code)}</strong> <span class="muted small">(${KIND_LABEL[s.kind]})</span><div class="muted small">${s.start}–${s.end} · ${s.code}${s.room ? " · " + s.room : ""}</div>`;
+
+    const group = document.createElement("div");
+    group.className = "btn-group";
+    [["present","Present","active-p"],["absent","Absent","active-a"],["cancelled","Cancelled","active-c"]].forEach(([val,label,cls]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label;
+      if (status === val) b.className = cls;
+      b.onclick = () => {
+        if (records[key] === val) delete records[key];
+        else records[key] = val;
+        localStorage.setItem("dtu-records", JSON.stringify(records));
+        touchSync();
+        renderDay(); renderDashboard();
+      };
+      group.append(b);
+    });
+    row.append(info, group);
+    container.append(row);
+  }
+}
+
+function renderDashboard() {
+  const refDate = $("pickDate").value || todayIso();
+  const isPostMidTerm = !sem.midTermDate || refDate > sem.midTermDate;
+  $("checkpointBadge").textContent = isPostMidTerm
+    ? "Active target: 75% (End-of-semester)"
+    : "Active target: 70% (Mid-term safe mark)";
+  $("groupLabel").textContent = tt
+    ? `Group: ${tt.group || "All"} · ${mySlots.length} weekly slots`
+    : "No timetable saved yet — open Timetable Setup";
+
+  const bySub = new Map();
+  for (const s of mySlots) {
+    if (!bySub.has(s.code)) bySub.set(s.code, new Set());
+    bySub.get(s.code).add(s.kind);
+  }
+
+  const tally = {};
+  for (const [key, status] of Object.entries(records)) {
+    if (status === "cancelled") continue;
+    const [iso, code, kind] = key.split("|");
+    if (isHoliday(iso)) continue;
+    const tk = `${code}|${kind}`;
+    if (!tally[tk]) tally[tk] = { attended: 0, held: 0 };
+    tally[tk].held += 1;
+    if (status === "present") tally[tk].attended += 1;
+  }
+
+  const alertsStrip = $("alertsStrip");
+  alertsStrip.textContent = "";
+  const cards = $("cards");
+  cards.textContent = "";
+
+  if (!bySub.size) {
+    cards.innerHTML = `<div class="panel empty">Import your timetable first to see subject cards.</div>`;
+    return;
+  }
+
+  for (const [code, kindSet] of [...bySub.entries()].sort()) {
+    const compStats = [];
+    for (const kind of ["lecture","tutorial","lab"].filter(k => kindSet.has(k))) {
+      const t = tally[`${code}|${kind}`] || { attended: 0, held: 0 };
+      const rem = countRemainingClasses(code, kind, refDate);
+      const ev = evaluateAlert(t.attended, t.held, rem, isPostMidTerm);
+      compStats.push({ kind, ...ev });
+
+      if (ev.level !== "safe") {
+        const a = document.createElement("div");
+        a.className = `alert-item alert-${ev.level}`;
+        a.textContent = `${getName(code)} (${KIND_LABEL[kind]}): ${ev.message}`;
+        alertsStrip.append(a);
+      }
+    }
+
+    const overall = calcWeightedOverall(compStats);
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const head = document.createElement("div");
+    head.className = "card-head";
+    const titleWrap = document.createElement("div");
+    const title = document.createElement("div");
+    title.className = "card-title";
+    title.textContent = getName(code);
+    const sub = document.createElement("div");
+    sub.className = "muted small";
+    sub.textContent = code + " ";
+    const editBtn = document.createElement("button");
+    editBtn.type = "button"; editBtn.className = "edit-btn"; editBtn.textContent = "Rename";
+    editBtn.onclick = () => {
+      const next = window.prompt(`Friendly name for ${code}:`, getName(code));
+      if (next && next.trim()) {
+        names[code] = next.trim();
+        localStorage.setItem("dtu-subject-names", JSON.stringify(names));
+        touchSync();
+        renderDay(); renderDashboard();
+      }
+    };
+    sub.append(editBtn);
+    titleWrap.append(title, sub);
+
+    const ov = document.createElement("div");
+    ov.className = "overall";
+    ov.textContent = overall.held ? `${overall.pct.toFixed(1)}%` : "—";
+    head.append(titleWrap, ov);
+    card.append(head);
+
+    for (const c of compStats) {
+      const row = document.createElement("div");
+      row.className = "comp";
+      row.innerHTML = `
+        <div><strong>${KIND_LABEL[c.kind]}</strong> <span class="muted">(${c.attended}/${c.held}) · ${c.remaining} left</span></div>
+        <span class="pill ${c.level}">${c.held ? c.pct.toFixed(1) + "%" : "—"}</span>
+      `;
+      card.append(row);
+    }
+    cards.append(card);
+  }
+}
+
+$("pickDate").value = todayIso();
+$("pickDate").onchange = () => { renderDay(); renderDashboard(); };
+$("toggleHol").onclick = () => {
+  const iso = $("pickDate").value;
+  if (isHoliday(iso)) {
+    sem.holidays = (sem.holidays || []).filter(h => h.date !== iso);
+  } else {
+    const label = window.prompt("Holiday reason (optional):", "Manual holiday");
+    if (label === null) return;
+    sem.holidays = [...(sem.holidays || []), { date: iso, name: label.trim() || "Manual holiday" }];
+  }
+  localStorage.setItem("dtu-semester", JSON.stringify(sem));
+  touchSync();
+  renderDay(); renderDashboard();
+};
+
+renderDay();
+renderDashboard();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>

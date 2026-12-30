@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Semester &amp; Holidays — DTU Attendance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EAEFF2;--surface:#fff;--ink:#12212B;--muted:#55666F;--line:#C3CFD6;--accent:#1F4E79;--on-accent:#fff;--danger:#B3261E;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1A21;--surface:#17252E;--ink:#E6EEF2;--muted:#9AAAB4;--line:#2D404B;--accent:#8DBCE8;--on-accent:#0F1A21;--danger:#FF8A80;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+nav{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+nav a{color:var(--accent);text-decoration:none;font-weight:600;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+nav a.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+h1{font-weight:800;font-size:clamp(26px,5vw,36px);margin:0 0 6px}
+h2{font-size:18px;font-weight:600;margin:0 0 10px}
+.muted{color:var(--muted)}.small{font-size:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+input[type="date"],input[type="text"]{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-height:42px}
+button{font:inherit;cursor:pointer;border-radius:4px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);padding:8px 14px;min-height:42px}
+button.go{background:var(--accent);color:var(--on-accent);font-weight:600}
+button.rm{border-color:transparent;color:var(--danger);padding:4px 8px;min-height:34px}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+li:last-child{border:0}
+#msg{min-height:22px;margin-top:10px;font-weight:600}
+#msg.err{color:var(--danger)}
+</style>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1F4E79">
+</head>
+<body>
+<main>
+  <nav>
+    <a href="index.html">Dashboard &amp; Marking</a>
+    <a href="semester-setup.html" class="active">Semester &amp; Holidays</a>
+    <a href="timetable-upload-v4.html">Timetable Setup</a>
+  </nav>
+  <h1>Semester &amp; Holidays</h1>
+  <p class="muted" style="margin:0 0 18px">Set your semester dates and pre-loaded DTU holidays so the tracker counts exact remaining classes automatically.</p>
+
+  <section class="panel">
+    <h2>1. Key semester dates</h2>
+    <div class="grid">
+      <label>Semester start date<input type="date" id="startDate" value="2026-08-25"></label>
+      <label>Mid-term cutoff (70% → 75%)<input type="date" id="midTermDate" value="2026-10-15"></label>
+      <label>Semester end date<input type="date" id="endDate" value="2026-12-04"></label>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">Before the mid-term date, alerts use the 70% safe mark. After it, they switch automatically to the 75% end-of-semester cutoff.</p>
+  </section>
+
+  <section class="panel">
+    <h2>2. Holidays (pre-loaded + custom)</h2>
+    <p class="muted small" style="margin-top:0">Classes scheduled on these dates are skipped automatically and do not count as held or remaining.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+      <label>Date<input type="date" id="newHolDate"></label>
+      <label style="flex:1;min-width:180px">Label<input type="text" id="newHolName" placeholder="e.g. Heavy rain closure / Fest"></label>
+      <button type="button" id="addHol">Add holiday</button>
+    </div>
+    <ul id="holList"></ul>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="go" id="save">Save semester config</button>
+      <button type="button" id="resetDefault">Reset DTU defaults</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </section>
+</main>
+<script>
+// Representative Odd-Semester AY 2026-27 public holiday list (editable anytime)
+const DEFAULT_HOLIDAYS = [
+  { date: "2026-08-28", name: "Raksha Bandhan" },
+  { date: "2026-09-04", name: "Janmashtami" },
+  { date: "2026-10-02", name: "Gandhi Jayanti" },
+  { date: "2026-10-20", name: "Dussehra" },
+  { date: "2026-11-08", name: "Diwali" },
+  { date: "2026-11-24", name: "Guru Nanak Jayanti" }
+];
+const $ = id => document.getElementById(id);
+let holidays = [];
+
+function say(t, err){ const m=$("msg"); m.textContent=t; m.className=err?"err":""; }
+
+function renderHolidays(){
+  holidays.sort((a,b) => a.date.localeCompare(b.date));
+  const ul = $("holList"); ul.textContent = "";
+  if (!holidays.length) {
+    const li = document.createElement("li"); li.className="muted"; li.textContent="No holidays added yet."; ul.append(li); return;
+  }
+  holidays.forEach((h, i) => {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.innerHTML = `<strong>${h.date}</strong> — ${h.name || "Holiday"}`;
+    const btn = document.createElement("button"); btn.type="button"; btn.className="rm"; btn.textContent="Remove";
+    btn.onclick = () => { holidays.splice(i,1); renderHolidays(); };
+    li.append(span, btn); ul.append(li);
+  });
+}
+
+$("addHol").onclick = () => {
+  const date = $("newHolDate").value;
+  if (!date) return say("Pick a date first.", true);
+  const name = $("newHolName").value.trim() || "Holiday";
+  if (holidays.some(h => h.date === date)) return say("That date is already in the holiday list.", true);
+  holidays.push({ date, name });
+  $("newHolDate").value = ""; $("newHolName").value = "";
+  renderHolidays(); say("Added " + date + " — remember to click Save.");
+};
+
+$("resetDefault").onclick = () => {
+  holidays = DEFAULT_HOLIDAYS.map(h => ({ ...h }));
+  renderHolidays(); say("Restored default holidays.");
+};
+
+$("save").onclick = () => {
+  const startDate = $("startDate").value, midTermDate = $("midTermDate").value, endDate = $("endDate").value;
+  if (!startDate || !endDate || endDate < startDate) return say("End date must be on or after the start date.", true);
+  localStorage.setItem("dtu-semester", JSON.stringify({ startDate, midTermDate, endDate, holidays, savedAt: new Date().toISOString() }));
+  say("Saved! Open Dashboard & Marking to track attendance.");
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem("dtu-semester") || "null");
+  if (saved) {
+    $("startDate").value = saved.startDate || "2026-08-25";
+    $("midTermDate").value = saved.midTermDate || "2026-10-15";
+    $("endDate").value = saved.endDate || "2026-12-04";
+    holidays = Array.isArray(saved.holidays) ? saved.holidays : DEFAULT_HOLIDAYS.map(h=>({...h}));
+  } else {
+    holidays = DEFAULT_HOLIDAYS.map(h=>({...h}));
+  }
+} catch { holidays = DEFAULT_HOLIDAYS.map(h=>({...h})); }
+renderHolidays();
+</script>
+</body>
+</html>

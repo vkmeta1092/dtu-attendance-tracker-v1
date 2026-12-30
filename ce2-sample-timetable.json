@@ -1,0 +1,41 @@
+{
+  "slots": [
+    {"day":0,"from":"11:00","to":"12:00","code":"CE-203","kind":"lecture","group":"","room":"TW3-GF2","teacher":"HD"},
+    {"day":0,"from":"14:00","to":"16:00","code":"CE-207","kind":"lecture","group":"","room":"TW3-GF2","teacher":"KAR"},
+    {"day":1,"from":"10:00","to":"12:00","code":"CE-209","kind":"lecture","group":"","room":"TW3-GF2","teacher":"GPA"},
+    {"day":1,"from":"13:00","to":"14:00","code":"CE-207","kind":"lecture","group":"","room":"TW3-GF1","teacher":"KAR"},
+    {"day":1,"from":"14:00","to":"15:00","code":"CE-201","kind":"lecture","group":"","room":"TW3-GF2","teacher":"BRGR"},
+    {"day":2,"from":"08:00","to":"10:00","code":"CE-203","kind":"lecture","group":"","room":"TW3-GF2","teacher":"HD"},
+    {"day":2,"from":"10:00","to":"11:00","code":"CE-201","kind":"tutorial","group":"G6","room":"TW3-GF2","teacher":"Sandeep"},
+    {"day":2,"from":"11:00","to":"12:00","code":"CE-201","kind":"tutorial","group":"G7","room":"TW3-GF2","teacher":"Sandeep"},
+    {"day":2,"from":"13:00","to":"15:00","code":"CE-203","kind":"lab","group":"G6","room":"CADD Lab","teacher":"Chirag"},
+    {"day":2,"from":"13:00","to":"15:00","code":"CE-205","kind":"lab","group":"G7","room":"Hydro Lab","teacher":"TVK"},
+    {"day":2,"from":"13:00","to":"15:00","code":"CE-207","kind":"lab","group":"G8","room":"Survey Lab","teacher":"Udit"},
+    {"day":2,"from":"13:00","to":"15:00","code":"CE-209","kind":"lab","group":"G5","room":"Structure Lab","teacher":"Tarun"},
+    {"day":2,"from":"15:00","to":"17:00","code":"CE-203","kind":"lab","group":"G8","room":"CADD Lab","teacher":"Nikhil"},
+    {"day":2,"from":"15:00","to":"17:00","code":"CE-205","kind":"lab","group":"G5","room":"Hydro Lab","teacher":"Padma"},
+    {"day":2,"from":"15:00","to":"17:00","code":"CE-207","kind":"lab","group":"G6","room":"Survey Lab","teacher":"Udit"},
+    {"day":2,"from":"15:00","to":"17:00","code":"CE-209","kind":"lab","group":"G7","room":"Structure Lab","teacher":"Tarun"},
+    {"day":3,"from":"09:00","to":"11:00","code":"CE-201","kind":"lecture","group":"","room":"TW3-GF2","teacher":"BRGR"},
+    {"day":3,"from":"11:00","to":"12:00","code":"CE-201","kind":"tutorial","group":"G8","room":"TW3-GF2","teacher":"Sandeep"},
+    {"day":3,"from":"12:00","to":"13:00","code":"CE-205","kind":"lecture","group":"","room":"TW3-GF2","teacher":"RK"},
+    {"day":3,"from":"14:00","to":"15:00","code":"CE-209","kind":"lecture","group":"","room":"TW3-GF2","teacher":"GPA"},
+    {"day":4,"from":"10:00","to":"12:00","code":"CE-203","kind":"lab","group":"G5","room":"CADD Lab","teacher":"Chirag"},
+    {"day":4,"from":"10:00","to":"12:00","code":"CE-205","kind":"lab","group":"G6","room":"Hydro Lab","teacher":"Geetanshi"},
+    {"day":4,"from":"10:00","to":"12:00","code":"CE-207","kind":"lab","group":"G7","room":"Survey Lab","teacher":"Udit"},
+    {"day":4,"from":"10:00","to":"12:00","code":"CE-209","kind":"lab","group":"G8","room":"Structure Lab","teacher":"Tarun"},
+    {"day":4,"from":"12:00","to":"13:00","code":"CE-205","kind":"lecture","group":"","room":"TW3-GF2","teacher":"RK"},
+    {"day":4,"from":"13:00","to":"14:00","code":"CE-201","kind":"tutorial","group":"G5","room":"TW3-FF3","teacher":"BRGR"},
+    {"day":4,"from":"14:00","to":"16:00","code":"CE-203","kind":"lab","group":"G7","room":"CADD Lab","teacher":"Khyati"},
+    {"day":4,"from":"14:00","to":"16:00","code":"CE-205","kind":"lab","group":"G8","room":"Hydro Lab","teacher":"Geetanshi"},
+    {"day":4,"from":"14:00","to":"16:00","code":"CE-207","kind":"lab","group":"G5","room":"Survey Lab","teacher":"Krish"},
+    {"day":4,"from":"14:00","to":"16:00","code":"CE-209","kind":"lab","group":"G6","room":"Structure Lab","teacher":"Tarun"}
+  ],
+  "courses": [
+    {"code":"CE-201","name":"Introduction to Earth Atmosphere, Climate, and Environmental Sciences","teacher":"Prof. BRG Robert"},
+    {"code":"CE-203","name":"Design of Structure I","teacher":"Prof. Hrishikesh Dubey"},
+    {"code":"CE-205","name":"Fluid Mechanics","teacher":"Prof. Rakesh Kumar"},
+    {"code":"CE-207","name":"Surveying & Geoinformatics","teacher":"Prof. Kongan Aryan"},
+    {"code":"CE-209","name":"Analysis of Structure I","teacher":"Prof. G P Awadhiya"}
+  ]
+}

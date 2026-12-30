@@ -1,0 +1,17 @@
+{
+  "name": "DTU Attendance Tracker",
+  "short_name": "DTU Attendance",
+  "description": "Minimalist attendance tracker for DTU students with 70%/75% checkpoints.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#EAEFF2",
+  "theme_color": "#1F4E79",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

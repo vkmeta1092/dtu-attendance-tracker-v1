@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Set up your timetable — DTU Attendance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--bg:#EAEFF2;--surface:#fff;--ink:#12212B;--muted:#55666F;--line:#C3CFD6;--accent:#1F4E79;--on-accent:#fff;--stake:#F2B705;--danger:#B3261E;--dim:.45;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1A21;--surface:#17252E;--ink:#E6EEF2;--muted:#9AAAB4;--line:#2D404B;--accent:#8DBCE8;--on-accent:#0F1A21;--danger:#FF8A80;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:24px 16px 64px}
+nav{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+nav a{color:var(--accent);text-decoration:none;font-weight:600;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+nav a.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+h1{font-weight:800;font-size:clamp(26px,5vw,36px);margin:0 0 6px}
+.muted{color:var(--muted)}.small{font-size:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:20px}
+.drop{position:relative;display:block;border:1.5px dashed var(--accent);border-radius:6px;padding:30px 16px;text-align:center;cursor:pointer;background:var(--bg)}
+.drop input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+#previewWrap{margin-top:14px;border:1px solid var(--line);border-radius:4px;background:#fff;overflow:hidden}
+#preview{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;background:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:38px;padding:6px 14px;background:var(--surface);color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:600}
+button{font:inherit;cursor:pointer;border-radius:4px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);padding:8px 14px;min-height:40px}
+button.go{background:var(--accent);color:var(--on-accent);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+details{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+summary{cursor:pointer;color:var(--muted);font-size:14px}
+textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;margin-top:8px}
+#msg{min-height:22px;margin-top:10px}#msg.err{color:var(--danger)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%;min-width:740px}
+th{text-align:left;font-size:13px;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line);background:var(--bg)}
+td{padding:4px;border-bottom:1px solid var(--line)}
+tr.off td{opacity:var(--dim)}
+td input,td select{width:100%;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:3px;padding:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+[hidden]{display:none!important}
+</style>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1F4E79">
+</head>
+<body>
+<main>
+  <nav>
+    <a href="index.html">Dashboard &amp; Marking</a>
+    <a href="semester-setup.html">Semester &amp; Holidays</a>
+    <a href="timetable-upload-v4.html" class="active">Timetable Setup</a>
+  </nav>
+  <h1>Set up your timetable</h1>
+  <p class="muted" style="margin:0 0 18px">Upload your PDF or photo once. Identical timetables are cached so everyone in your section gets instant results.</p>
+
+  <section class="panel">
+    <label class="drop">
+      <strong>Drop your timetable PDF or photo here</strong><br>
+      <span class="muted small">or tap to choose a file (PDF, JPG, PNG)</span>
+      <input type="file" id="file" accept="application/pdf,image/*">
+    </label>
+    <div id="previewWrap" hidden><canvas id="preview"></canvas></div>
+    <div class="bar" id="controls" hidden>
+      <div class="seg" role="group" aria-label="Orientation">
+        <button type="button" id="oriLand" aria-pressed="true">Landscape</button>
+        <button type="button" id="oriPort" aria-pressed="false">Portrait</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button type="button" id="rotLeft">↺ 90°</button>
+        <button type="button" id="rotRight">↻ 90°</button>
+        <span class="muted small" id="rotLabel">0°</span>
+      </div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button type="button" class="go" id="parseBtn" disabled>Read timetable</button>
+      <button type="button" id="loadSample">Load CE-2 sample</button>
+    </div>
+    <div id="msg" role="status" aria-live="polite"></div>
+
+    <details id="fallback">
+      <summary>Having trouble? Paste JSON</summary>
+      <p class="muted small" style="margin:8px 0">Copy the prompt into the free Gemini app with your timetable and paste the JSON reply here.</p>
+      <button type="button" id="copyPrompt">Copy prompt for Gemini</button>
+      <textarea id="jsonInput" placeholder='{"slots":[{"day":0,"from":"09:00","to":"10:00","code":"CE-203","kind":"lecture","group":"","room":"","teacher":""}]}'></textarea>
+      <div style="margin-top:8px"><button type="button" class="go" id="importJson">Load slots from JSON</button></div>
+    </details>
+  </section>
+
+  <section id="editor" class="panel" hidden>
+    <h2 style="margin-top:0">Pick your group &amp; verify</h2>
+    <div class="chips" id="chips"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Day</th><th>From</th><th>To</th><th>Course</th><th>Type</th><th>Group</th><th>Room</th><th>Teacher</th><th></th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" id="add">Add class</button>
+      <button type="button" class="go" id="save">Confirm timetable</button>
+    </div>
+  </section>
+</main>
+<script>
+const SUPABASE_FUNCTION_URL = "https://ythlvedpkluoijamfckb.supabase.co/functions/v1/parse-timetable";
+const getAuthToken = () => localStorage.getItem("sb-google-access-token") || "";
+const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat"];
+const KINDS = ["lecture","tutorial","lab"];
+const $ = id => document.getElementById(id);
+let rawBase=null, base=null, rawFileHash="", rotationDeg=0, slots=[], courses=[], group=null;
+
+const GEMINI_PROMPT = `You are reading a university class timetable image (grid of days x hourly columns, plus a legend table of course codes, subjects and teachers).
+Return ONLY valid JSON, no markdown, no extra text:
+{"slots":[{"day":0,"from":"09:00","to":"10:00","code":"CE-203","kind":"lecture","group":"","room":"","teacher":""}],"courses":[{"code":"CE-203","name":"","teacher":""}]}`;
+
+function say(t, err){ const m=$("msg"); m.textContent=t; m.className=err?"err":""; }
+async function sha256Hex(buffer){
+  const hash = await crypto.subtle.digest("SHA-256", buffer);
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2,"0")).join("");
+}
+async function prep(f){
+  const buf = await f.arrayBuffer();
+  rawFileHash = await sha256Hex(buf);
+  const c = document.createElement("canvas"), x = c.getContext("2d");
+  if (f.type === "application/pdf") {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const pg = await pdf.getPage(1), vp = pg.getViewport({ scale: 2 });
+    c.width=vp.width; c.height=vp.height; x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
+    await pg.render({ canvasContext: x, viewport: vp }).promise;
+  } else {
+    const b = await createImageBitmap(f);
+    const k = Math.min(1, 2000 / Math.max(b.width, b.height));
+    c.width=Math.round(b.width*k); c.height=Math.round(b.height*k);
+    x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(b,0,0,c.width,c.height);
+  }
+  return c;
+}
+function renderRotated(){
+  if (!rawBase) return;
+  const swap = rotationDeg % 180 !== 0;
+  const c = document.createElement("canvas");
+  c.width = swap ? rawBase.height : rawBase.width;
+  c.height = swap ? rawBase.width : rawBase.height;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,c.width,c.height);
+  ctx.translate(c.width/2,c.height/2); ctx.rotate((rotationDeg*Math.PI)/180);
+  ctx.drawImage(rawBase,-rawBase.width/2,-rawBase.height/2);
+  base=c; const v=$("preview"); v.width=c.width; v.height=c.height; v.getContext("2d").drawImage(c,0,0);
+  $("previewWrap").hidden=false; $("controls").hidden=false; $("rotLabel").textContent=rotationDeg+"°";
+  const isLand = c.width >= c.height;
+  $("oriLand").setAttribute("aria-pressed", String(isLand));
+  $("oriPort").setAttribute("aria-pressed", String(!isLand));
+}
+function ensureOrientation(wantLand){
+  if (!base) return;
+  if ((base.width >= base.height) !== wantLand) { rotationDeg=(rotationDeg+90)%360; renderRotated(); }
+}
+$("oriLand").onclick=()=>ensureOrientation(true);
+$("oriPort").onclick=()=>ensureOrientation(false);
+$("rotLeft").onclick=()=>{ rotationDeg=(rotationDeg+270)%360; renderRotated(); };
+$("rotRight").onclick=()=>{ rotationDeg=(rotationDeg+90)%360; renderRotated(); };
+$("file").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  say("Preparing file…");
+  try{ rawBase=await prep(f); rotationDeg=0; renderRotated(); $("parseBtn").disabled=false; say("Ready. Make sure the table is upright, then click Read timetable."); }
+  catch(err){ say(err.message||"Could not open file.",true); }
+};
+$("parseBtn").onclick=async()=>{
+  if(!base) return;
+  const token=getAuthToken();
+  if(!token){ say("Sign in with Google first (or use 'Having trouble? Paste JSON').",true); $("fallback").open=true; return; }
+  $("parseBtn").disabled=true; say("Reading timetable…");
+  try{
+    const imageBase64=base.toDataURL("image/jpeg",0.88).split(",")[1];
+    const res=await fetch(SUPABASE_FUNCTION_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({fileHash:rawFileHash,imageBase64,mimeType:"image/jpeg"})});
+    const out=await res.json();
+    if(!res.ok) throw new Error(out.error||"Parse failed.");
+    courses=out.courses||[]; loadSlots(out.slots||[]);
+    say(out.cached?"Loaded instantly from cache!":"Parsed with "+(out.model||"Gemini")+".");
+  }catch(err){ say(err.message,true); $("fallback").open=true; }
+  finally{ $("parseBtn").disabled=false; }
+};
+$("loadSample").onclick=async()=>{
+  try{ const res=await fetch("ce2-sample-timetable.json"); const out=await res.json(); courses=out.courses||[]; loadSlots(out.slots||[]); say("Loaded CE-2 sample timetable. Pick your group and Confirm."); }
+  catch{ say("Open this page from a local server to fetch the sample file, or paste its JSON below.",true); $("fallback").open=true; }
+};
+$("copyPrompt").onclick=async()=>{
+  try{ await navigator.clipboard.writeText(GEMINI_PROMPT); say("Prompt copied."); }
+  catch{ $("jsonInput").value=GEMINI_PROMPT; say("Copy the prompt from the box below."); }
+};
+$("importJson").onclick=()=>{
+  try{ const out=JSON.parse($("jsonInput").value.trim().replace(/^```(?:json)?/i,"").replace(/```$/i,"").trim()); courses=out.courses||[]; loadSlots(Array.isArray(out)?out:(out.slots||[])); say(slots.length+" classes loaded."); }
+  catch(err){ say("Invalid JSON: "+err.message,true); }
+};
+function clean(s){
+  const g=String(s.group||"").match(/G\s*-?\s*(\d)/i);
+  return {day:Math.min(5,Math.max(0,parseInt(s.day,10)||0)),start:String(s.from??s.start??"09:00").slice(0,5),end:String(s.to??s.end??"10:00").slice(0,5),code:String(s.code||"").trim(),kind:KINDS.includes(s.kind)?s.kind:"lecture",group:g?"G"+g[1]:"",room:String(s.room||""),teacher:String(s.teacher||"")};
+}
+function loadSlots(list){
+  slots=list.map(clean).filter(s=>s.code);
+  slots.sort((a,b)=>a.day-b.day||a.start.localeCompare(b.start));
+  group=null; $("editor").hidden=false; renderChips(); renderGrid();
+}
+function renderChips(){
+  const gs=[...new Set(slots.map(s=>s.group).filter(Boolean))].sort();
+  const box=$("chips"); box.textContent="";
+  [null,...gs].forEach(g=>{
+    const b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=g||"All groups";
+    b.setAttribute("aria-pressed",String(group===g)); b.onclick=()=>{group=g;renderChips();renderGrid();}; box.append(b);
+  });
+}
+function renderGrid(){
+  const tb=$("tb"); tb.textContent="";
+  slots.forEach((s,i)=>{
+    const tr=document.createElement("tr");
+    if(group && s.group && s.group!==group) tr.className="off";
+    const mk=el=>{const td=document.createElement("td"); td.append(el); tr.append(td);};
+    const sel=(opts,key,labels)=>{const e=document.createElement("select"); opts.forEach((o,idx)=>{const op=document.createElement("option"); op.value=typeof s[key]==="number"?idx:o; op.textContent=labels?labels[idx]:o; op.selected=s[key]===op.value||s[key]===idx; e.append(op);}); e.onchange=()=>{s[key]=typeof s[key]==="number"?+e.value:e.value;}; return e;};
+    const inp=(type,key)=>{const e=document.createElement("input"); e.type=type; e.value=s[key]; e.oninput=()=>{s[key]=e.value;}; return e;};
+    const rm=document.createElement("button"); rm.type="button"; rm.textContent="Remove"; rm.onclick=()=>{slots.splice(i,1);renderGrid();};
+    mk(sel(DAYS,"day",DAYS)); mk(inp("time","start")); mk(inp("time","end")); mk(inp("text","code")); mk(sel(KINDS,"kind",["Lecture","Tutorial","Lab"])); mk(inp("text","group")); mk(inp("text","room")); mk(inp("text","teacher")); mk(rm);
+    tb.append(tr);
+  });
+}
+$("add").onclick=()=>{slots.push(clean({day:0,start:"09:00",end:"10:00",code:"",kind:"lecture"}));renderGrid();};
+$("save").onclick=()=>{
+  localStorage.setItem("dtu-timetable", JSON.stringify({ group, slots, courses, savedAt: new Date().toISOString() }));
+  // Seed friendly subject names map without overwriting user's custom renames
+  const existing = JSON.parse(localStorage.getItem("dtu-subject-names") || "{}");
+  for (const c of courses) { if (c.code && c.name && !existing[c.code]) existing[c.code] = c.name; }
+  localStorage.setItem("dtu-subject-names", JSON.stringify(existing));
+  say("Saved! Open 'Semester & Holidays' or 'Dashboard & Marking' above.");
+};
+try{ const d=JSON.parse(localStorage.getItem("dtu-timetable")||"null"); if(d?.slots?.length){ courses=d.courses||[]; loadSlots(d.slots); group=d.group||null; renderChips(); renderGrid(); } }catch{}
+</script>
+</body>
+</html>
