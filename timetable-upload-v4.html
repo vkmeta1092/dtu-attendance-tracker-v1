@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
-:root{--bg:#EAEFF2;--surface:#fff;--ink:#12212B;--muted:#55666F;--line:#C3CFD6;--accent:#1F4E79;--on-accent:#fff;--stake:#F2B705;--danger:#B3261E;--dim:.45;box-sizing:border-box}
-@media (prefers-color-scheme:dark){:root{--bg:#0F1A21;--surface:#17252E;--ink:#E6EEF2;--muted:#9AAAB4;--line:#2D404B;--accent:#8DBCE8;--on-accent:#0F1A21;--danger:#FF8A80;}}
+:root{--bg:#EAEFF2;--surface:#fff;--ink:#12212B;--muted:#55666F;--line:#C3CFD6;--accent:#1F4E79;--on-accent:#fff;--stake:#F2B705;--danger:#B3261E;--dim:.45;--edit-bg:#F0F6FC;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1A21;--surface:#17252E;--ink:#E6EEF2;--muted:#9AAAB4;--line:#2D404B;--accent:#8DBCE8;--on-accent:#0F1A21;--danger:#FF8A80;--edit-bg:#1D303D;}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif}
 main{max-width:960px;margin:0 auto;padding:24px 16px 64px}
@@ -30,16 +30,25 @@ h1{font-weight:800;font-size:clamp(26px,5vw,36px);margin:0 0 6px}
 button{font:inherit;cursor:pointer;border-radius:4px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);padding:8px 14px;min-height:40px}
 button.go{background:var(--accent);color:var(--on-accent);font-weight:600}
 button:disabled{opacity:.5;cursor:default}
+button.icon-btn{padding:6px 10px;min-height:34px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+button.rm-btn{border-color:var(--danger);color:var(--danger);padding:6px 10px;min-height:34px;font-size:14px}
+.actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;white-space:nowrap}
 details{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 summary{cursor:pointer;color:var(--muted);font-size:14px}
 textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;margin-top:8px}
 #msg{min-height:22px;margin-top:10px}#msg.err{color:var(--danger)}
 .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
-table{border-collapse:collapse;width:100%;min-width:740px}
+table{border-collapse:collapse;width:100%;min-width:860px}
 th{text-align:left;font-size:13px;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line);background:var(--bg)}
-td{padding:4px;border-bottom:1px solid var(--line)}
+td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr.off td{opacity:var(--dim)}
-td input,td select{width:100%;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:3px;padding:5px}
+tr.editing td{background:var(--edit-bg)}
+td input,td select{width:100%;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:4px;padding:5px}
+td select.col-day{min-width:68px}
+td select.col-kind{min-width:96px}
+td input.col-group{min-width:56px}
+tr.editing td input,tr.editing td select{border-color:var(--accent);background:var(--surface)}
+td input:disabled,td select:disabled{color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink);cursor:default}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 [hidden]{display:none!important}
@@ -94,7 +103,7 @@ td input,td select{width:100%;font:inherit;font-size:14px;color:var(--ink);backg
     <h2 style="margin-top:0">Pick your group &amp; verify</h2>
     <div class="chips" id="chips"></div>
     <div class="scroll"><table>
-      <thead><tr><th>Day</th><th>From</th><th>To</th><th>Course</th><th>Type</th><th>Group</th><th>Room</th><th>Teacher</th><th></th></tr></thead>
+      <thead><tr><th>Day</th><th>From</th><th>To</th><th>Course</th><th>Type</th><th>Group</th><th>Room</th><th>Teacher</th><th style="text-align:right">Actions</th></tr></thead>
       <tbody id="tb"></tbody>
     </table></div>
     <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
@@ -114,7 +123,7 @@ const getAuthToken = async () => {
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat"];
 const KINDS = ["lecture","tutorial","lab"];
 const $ = id => document.getElementById(id);
-let rawBase=null, base=null, rawFileHash="", rotationDeg=0, slots=[], courses=[], group=null;
+let rawBase=null, base=null, rawFileHash="", rotationDeg=0, slots=[], courses=[], group=null, editingIndex=null;
 
 const GEMINI_PROMPT = `You are reading a university class timetable image (grid of days x hourly columns, plus a legend table of course codes, subjects and teachers).
 Return ONLY valid JSON, no markdown, no extra text:
@@ -207,31 +216,99 @@ function clean(s){
 function loadSlots(list){
   slots=list.map(clean).filter(s=>s.code);
   slots.sort((a,b)=>a.day-b.day||a.start.localeCompare(b.start));
-  group=null; $("editor").hidden=false; renderChips(); renderGrid();
+  group=null; editingIndex=null; $("editor").hidden=false; renderChips(); renderGrid();
 }
 function renderChips(){
   const gs=[...new Set(slots.map(s=>s.group).filter(Boolean))].sort();
   const box=$("chips"); box.textContent="";
   [null,...gs].forEach(g=>{
     const b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=g||"All groups";
-    b.setAttribute("aria-pressed",String(group===g)); b.onclick=()=>{group=g;renderChips();renderGrid();}; box.append(b);
+    b.setAttribute("aria-pressed",String(group===g)); b.onclick=()=>{group=g;editingIndex=null;renderChips();renderGrid();}; box.append(b);
   });
 }
 function renderGrid(){
   const tb=$("tb"); tb.textContent="";
   slots.forEach((s,i)=>{
+    const isEditing = editingIndex === i;
     const tr=document.createElement("tr");
-    if(group && s.group && s.group!==group) tr.className="off";
+    if(isEditing) tr.className="editing";
+    else if(group && s.group && s.group!==group) tr.className="off";
     const mk=el=>{const td=document.createElement("td"); td.append(el); tr.append(td);};
-    const sel=(opts,key,labels)=>{const e=document.createElement("select"); opts.forEach((o,idx)=>{const op=document.createElement("option"); op.value=typeof s[key]==="number"?idx:o; op.textContent=labels?labels[idx]:o; op.selected=s[key]===op.value||s[key]===idx; e.append(op);}); e.onchange=()=>{s[key]=typeof s[key]==="number"?+e.value:e.value;}; return e;};
-    const inp=(type,key)=>{const e=document.createElement("input"); e.type=type; e.value=s[key]; e.oninput=()=>{s[key]=e.value;}; return e;};
-    const rm=document.createElement("button"); rm.type="button"; rm.textContent="Remove"; rm.onclick=()=>{slots.splice(i,1);renderGrid();};
-    mk(sel(DAYS,"day",DAYS)); mk(inp("time","start")); mk(inp("time","end")); mk(inp("text","code")); mk(sel(KINDS,"kind",["Lecture","Tutorial","Lab"])); mk(inp("text","group")); mk(inp("text","room")); mk(inp("text","teacher")); mk(rm);
+    const sel=(opts,key,labels,cls)=>{
+      const e=document.createElement("select");
+      if(cls) e.className=cls;
+      e.disabled=!isEditing;
+      opts.forEach((o,idx)=>{const op=document.createElement("option"); op.value=typeof s[key]==="number"?idx:o; op.textContent=labels?labels[idx]:o; op.selected=s[key]===op.value||s[key]===idx; e.append(op);});
+      e.onchange=()=>{s[key]=typeof s[key]==="number"?+e.value:e.value;};
+      return e;
+    };
+    const inp=(type,key,cls)=>{
+      const e=document.createElement("input");
+      e.type=type;
+      if(cls) e.className=cls;
+      e.value=s[key];
+      e.disabled=!isEditing;
+      e.oninput=()=>{s[key]=e.value;};
+      return e;
+    };
+
+    const editBtn=document.createElement("button");
+    editBtn.type="button";
+    editBtn.className=isEditing?"icon-btn go":"icon-btn";
+    editBtn.title=isEditing?"Save row edits":"Edit row";
+    editBtn.setAttribute("aria-label",isEditing?"Done editing row":"Edit row");
+    editBtn.textContent=isEditing?"✓ Done":"✏️";
+    editBtn.onclick=()=>{
+      if(isEditing){
+        editingIndex=null;
+        renderChips();
+      } else {
+        editingIndex=i;
+      }
+      renderGrid();
+      if(!isEditing){
+        const rowInputs=tb.rows[i]?.querySelectorAll("select, input");
+        if(rowInputs?.length) rowInputs[3]?.focus();
+      }
+    };
+
+    const rm=document.createElement("button");
+    rm.type="button";
+    rm.className="rm-btn";
+    rm.textContent="Remove";
+    rm.onclick=()=>{
+      if(editingIndex===i) editingIndex=null;
+      else if(editingIndex!==null && i<editingIndex) editingIndex--;
+      slots.splice(i,1);
+      renderChips();
+      renderGrid();
+    };
+
+    const actWrap=document.createElement("div");
+    actWrap.className="actions";
+    actWrap.append(editBtn,rm);
+
+    mk(sel(DAYS,"day",DAYS,"col-day"));
+    mk(inp("time","start"));
+    mk(inp("time","end"));
+    mk(inp("text","code"));
+    mk(sel(KINDS,"kind",["Lecture","Tutorial","Lab"],"col-kind"));
+    mk(inp("text","group","col-group"));
+    mk(inp("text","room"));
+    mk(inp("text","teacher"));
+    mk(actWrap);
     tb.append(tr);
   });
 }
-$("add").onclick=()=>{slots.push(clean({day:0,start:"09:00",end:"10:00",code:"",kind:"lecture"}));renderGrid();};
+$("add").onclick=()=>{
+  slots.push(clean({day:0,start:"09:00",end:"10:00",code:"",kind:"lecture"}));
+  editingIndex=slots.length-1;
+  renderGrid();
+};
 $("save").onclick=()=>{
+  editingIndex=null;
+  renderChips();
+  renderGrid();
   localStorage.setItem("dtu-timetable", JSON.stringify({ group, slots, courses, savedAt: new Date().toISOString() }));
   // Seed friendly subject names map without overwriting user's custom renames
   const existing = JSON.parse(localStorage.getItem("dtu-subject-names") || "{}");
