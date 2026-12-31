@@ -320,5 +320,6 @@ $("save").onclick=()=>{
 };
 try{ const d=JSON.parse(localStorage.getItem("dtu-timetable")||"null"); if(d?.slots?.length){ courses=d.courses||[]; loadSlots(d.slots); group=d.group||null; renderChips(); renderGrid(); } }catch{}
 </script>
+<script src="./update-check.js"></script>
 </body>
 </html>
