@@ -354,12 +354,6 @@ $("toggleHol").onclick = () => {
 renderDay();
 renderDashboard();
 </script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    });
-  }
-</script>
+<script src="./update-check.js"></script>
 </body>
 </html>
