@@ -113,11 +113,13 @@ td input:disabled,td select:disabled{color:var(--ink);opacity:1;-webkit-text-fil
   </section>
 </main>
 <script type="module">
-import { getVerifiedGoogleSession } from "./auth.js";
+import { supabase, getVerifiedGoogleSession } from "./auth.js";
 
 const SUPABASE_FUNCTION_URL = "https://ythlvedpkluoijamfckb.supabase.co/functions/v1/parse-timetable";
 const getAuthToken = async () => {
-  const session = await getVerifiedGoogleSession();
+  const verified = await getVerifiedGoogleSession();
+  if (verified?.access_token) return verified.access_token;
+  const { data: { session } } = await supabase.auth.getSession();
   return session?.access_token || "";
 };
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat"];
