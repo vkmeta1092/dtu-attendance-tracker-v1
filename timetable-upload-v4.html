@@ -103,9 +103,14 @@ td input,td select{width:100%;font:inherit;font-size:14px;color:var(--ink);backg
     </div>
   </section>
 </main>
-<script>
+<script type="module">
+import { getVerifiedGoogleSession } from "./auth.js";
+
 const SUPABASE_FUNCTION_URL = "https://ythlvedpkluoijamfckb.supabase.co/functions/v1/parse-timetable";
-const getAuthToken = () => localStorage.getItem("sb-google-access-token") || "";
+const getAuthToken = async () => {
+  const session = await getVerifiedGoogleSession();
+  return session?.access_token || "";
+};
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat"];
 const KINDS = ["lecture","tutorial","lab"];
 const $ = id => document.getElementById(id);
@@ -170,7 +175,7 @@ $("file").onchange=async e=>{
 };
 $("parseBtn").onclick=async()=>{
   if(!base) return;
-  const token=getAuthToken();
+  const token=await getAuthToken();
   if(!token){ say("Sign in with Google first (or use 'Having trouble? Paste JSON').",true); $("fallback").open=true; return; }
   $("parseBtn").disabled=true; say("Reading timetable…");
   try{
