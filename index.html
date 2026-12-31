@@ -45,6 +45,7 @@ button.hol-on{background:var(--warn-bg);border-color:var(--warn);color:var(--war
 button.edit-btn{border-color:transparent;padding:2px 6px;min-height:28px;color:var(--accent);font-size:13px}
 button.google-btn{border-color:var(--accent);color:var(--accent);font-size:13px;padding:6px 12px;min-height:34px}
 button.google-btn:disabled{opacity:.8;cursor:default}
+button.logout-btn{border-color:var(--danger);color:var(--danger);font-size:13px;padding:6px 12px;min-height:34px}
 .class-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .class-row:last-child{border:0}
 .btn-group{display:flex;gap:6px;flex-wrap:wrap}
@@ -83,6 +84,7 @@ button.google-btn:disabled{opacity:.8;cursor:default}
       <span class="badge" id="checkpointBadge">Target: 75%</span>
       <span class="badge" id="syncBadge">Local mode</span>
       <button type="button" class="google-btn" id="googleBtn">Sign in with Google</button>
+      <button type="button" class="logout-btn" id="logoutBtn" style="display:none">Log out</button>
     </div>
   </header>
 
@@ -109,7 +111,7 @@ button.google-btn:disabled{opacity:.8;cursor:default}
 
 <script type="module">
 import { evaluateAlert, calcWeightedOverall } from "./attendance.mjs";
-import { signInWithGoogle, getVerifiedGoogleSession } from "./auth.js";
+import { signInWithGoogle, getVerifiedGoogleSession, signOut } from "./auth.js";
 import { markDirty, syncNow, initAutoSync } from "./sync.js";
 
 const $ = id => document.getElementById(id);
@@ -117,11 +119,16 @@ const KIND_LABEL = { lecture: "Lecture", tutorial: "Tutorial", lab: "Lab" };
 
 const setSync = (txt) => { $("syncBadge").textContent = txt; };
 $("googleBtn").onclick = () => signInWithGoogle().catch(e => alert(e.message));
+$("logoutBtn").onclick = async () => {
+  await signOut();
+  window.location.reload();
+};
 
 getVerifiedGoogleSession().then(s => {
   if (s) {
     $("googleBtn").textContent = s.user.email;
     $("googleBtn").disabled = true;
+    $("logoutBtn").style.display = "inline-block";
     initAutoSync(setSync);
   }
 }).catch(() => {});
