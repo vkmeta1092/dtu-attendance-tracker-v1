@@ -132,6 +132,8 @@ getVerifiedGoogleSession().then(async s => {
     $("googleBtn").disabled = true;
     $("logoutBtn").style.display = "inline-block";
     await pullFromCloud(setSync);
+    tt = JSON.parse(localStorage.getItem("dtu-timetable") || "null");
+    mySlots = tt?.slots ? tt.slots.filter(s => !tt.group || !s.group || s.group === tt.group) : [];
     sem = JSON.parse(localStorage.getItem("dtu-semester") || "null") || sem;
     names = JSON.parse(localStorage.getItem("dtu-subject-names") || "{}");
     records = JSON.parse(localStorage.getItem("dtu-records") || "{}");
@@ -151,7 +153,7 @@ const jsDayToTt = iso => {
   return g === 0 ? -1 : g - 1; // 0=Mon..5=Sat
 };
 
-const tt = JSON.parse(localStorage.getItem("dtu-timetable") || "null");
+let tt = JSON.parse(localStorage.getItem("dtu-timetable") || "null");
 let sem = JSON.parse(localStorage.getItem("dtu-semester") || "null") || {
   startDate: "2026-08-25",
   midTermDate: "2026-10-15",
@@ -161,7 +163,7 @@ let sem = JSON.parse(localStorage.getItem("dtu-semester") || "null") || {
 let names = JSON.parse(localStorage.getItem("dtu-subject-names") || "{}");
 let records = JSON.parse(localStorage.getItem("dtu-records") || "{}");
 
-const mySlots = tt?.slots ? tt.slots.filter(s => !tt.group || !s.group || s.group === tt.group) : [];
+let mySlots = tt?.slots ? tt.slots.filter(s => !tt.group || !s.group || s.group === tt.group) : [];
 const getName = code => names[code] || code;
 const isHoliday = iso => (sem.holidays || []).some(h => h.date === iso);
 const getHolName = iso => (sem.holidays || []).find(h => h.date === iso)?.name || "Holiday";
