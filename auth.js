@@ -27,6 +27,24 @@ export async function getVerifiedGoogleSession() {
   return session;
 }
 
-export async function signOut() {
+export async function signOut({ syncNow, clearLocalAppData } = {}) {
+  // 1. Try to push unsaved marks before wiping this device
+  if (typeof syncNow === "function") {
+    const synced = await syncNow();
+    if (!synced) {
+      const ok = window.confirm(
+        "Some changes could not be synced (you may be offline). Log out and clear local data from this device anyway?"
+      );
+      if (!ok) return false;
+    }
+  }
+
+  // 2. Clear only this app's local storage on this device
+  if (typeof clearLocalAppData === "function") {
+    clearLocalAppData();
+  }
+
+  // 3. Sign out of Google/Supabase on this device
   await supabase.auth.signOut();
+  return true;
 }
