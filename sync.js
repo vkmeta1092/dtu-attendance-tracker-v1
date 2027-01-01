@@ -37,11 +37,12 @@ export async function syncNow(onStatus) {
   try {
     onStatus?.("Syncing…");
 
-    // 1. Profile (group + email)
+    // 1. Profile (group + email + full timetable for multi-device restore)
     await supabase.from("profiles").upsert({
       user_id: userId,
       email: session.user.email,
       selected_group: tt?.group || null,
+      timetable_data: tt || null,
       updated_at: new Date().toISOString(),
     });
 
@@ -111,6 +112,7 @@ export function initAutoSync(onStatus) {
     syncNow(onStatus);
   }
 }
+
 // Clear ONLY this app's localStorage keys (leaves other sites/browser data alone)
 export function clearLocalAppData() {
   const keys = [
@@ -140,11 +142,16 @@ export async function pullFromCloud(onStatus) {
       { data: subjectRows },
       { data: recordRows }
     ] = await Promise.all([
-      supabase.from("profiles").select("selected_group").eq("user_id", userId).maybeSingle(),
+      supabase.from("profiles").select("selected_group, timetable_data").eq("user_id", userId).maybeSingle(),
       supabase.from("semester_config").select("*").eq("user_id", userId).maybeSingle(),
       supabase.from("subjects").select("code, display_name").eq("user_id", userId),
       supabase.from("attendance_records").select("class_date, code, kind, start_time, status").eq("user_id", userId)
     ]);
+
+    // 0. Restore full timetable slots
+    if (profile?.timetable_data) {
+      localStorage.setItem("dtu-timetable", JSON.stringify(profile.timetable_data));
+    }
 
     // 1. Restore semester dates & holidays
     if (semRow) {
