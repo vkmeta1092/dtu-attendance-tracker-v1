@@ -112,7 +112,7 @@ button.logout-btn{border-color:var(--danger);color:var(--danger);font-size:13px;
 <script type="module">
 import { evaluateAlert, calcWeightedOverall } from "./attendance.mjs";
 import { signInWithGoogle, getVerifiedGoogleSession, signOut } from "./auth.js";
-import { markDirty, syncNow, initAutoSync } from "./sync.js";
+import { markDirty, syncNow, initAutoSync, pullFromCloud, clearLocalAppData } from "./sync.js";
 
 const $ = id => document.getElementById(id);
 const KIND_LABEL = { lecture: "Lecture", tutorial: "Tutorial", lab: "Lab" };
@@ -120,15 +120,23 @@ const KIND_LABEL = { lecture: "Lecture", tutorial: "Tutorial", lab: "Lab" };
 const setSync = (txt) => { $("syncBadge").textContent = txt; };
 $("googleBtn").onclick = () => signInWithGoogle().catch(e => alert(e.message));
 $("logoutBtn").onclick = async () => {
-  await signOut();
-  window.location.reload();
+  const loggedOut = await signOut({ syncNow, clearLocalAppData });
+  if (loggedOut) {
+    window.location.reload();
+  }
 };
 
-getVerifiedGoogleSession().then(s => {
+getVerifiedGoogleSession().then(async s => {
   if (s) {
     $("googleBtn").textContent = s.user.email;
     $("googleBtn").disabled = true;
     $("logoutBtn").style.display = "inline-block";
+    await pullFromCloud(setSync);
+    sem = JSON.parse(localStorage.getItem("dtu-semester") || "null") || sem;
+    names = JSON.parse(localStorage.getItem("dtu-subject-names") || "{}");
+    records = JSON.parse(localStorage.getItem("dtu-records") || "{}");
+    renderDay();
+    renderDashboard();
     initAutoSync(setSync);
   }
 }).catch(() => {});
