@@ -28,6 +28,9 @@ button.rm{border-color:transparent;color:var(--danger);padding:4px 8px;min-heigh
 ul{list-style:none;margin:12px 0 0;padding:0}
 li{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 li:last-child{border:0}
+li.past{opacity:0.55}
+.badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--line);color:var(--muted)}
+.badge.upcoming{border-color:var(--accent);color:var(--accent)}
 #msg{min-height:22px;margin-top:10px;font-weight:600}
 #msg.err{color:var(--danger)}
 </style>
@@ -47,9 +50,9 @@ li:last-child{border:0}
   <section class="panel">
     <h2>1. Key semester dates</h2>
     <div class="grid">
-      <label>Semester start date<input type="date" id="startDate" value="2026-08-25"></label>
-      <label>Mid-term cutoff (70% → 75%)<input type="date" id="midTermDate" value="2026-10-15"></label>
-      <label>Semester end date<input type="date" id="endDate" value="2026-12-04"></label>
+      <label>Semester start date<input type="date" id="startDate" value="2027-01-01"></label>
+      <label>Mid-term cutoff (70% → 75%)<input type="date" id="midTermDate" value="2027-02-26"></label>
+      <label>Semester end date<input type="date" id="endDate" value="2027-04-30"></label>
     </div>
     <p class="muted small" style="margin:10px 0 0">Before the mid-term date, alerts use the 70% safe mark. After it, they switch automatically to the 75% end-of-semester cutoff.</p>
   </section>
@@ -70,18 +73,31 @@ li:last-child{border:0}
     <div id="msg" role="status"></div>
   </section>
 </main>
-<script>
-// Representative Odd-Semester AY 2026-27 public holiday list (editable anytime)
+<script type="module">
+import { markDirty, syncNow } from "./sync.js";
+
+// Representative Even-Semester AY 2026-27 public holiday list (editable anytime)
 const DEFAULT_HOLIDAYS = [
-  { date: "2026-08-28", name: "Raksha Bandhan" },
-  { date: "2026-09-04", name: "Janmashtami" },
-  { date: "2026-10-02", name: "Gandhi Jayanti" },
-  { date: "2026-10-20", name: "Dussehra" },
-  { date: "2026-11-08", name: "Diwali" },
-  { date: "2026-11-24", name: "Guru Nanak Jayanti" }
+  { date: "2027-01-26", name: "Republic Day" },
+  { date: "2027-03-06", name: "Maha Shivratri" },
+  { date: "2027-03-10", name: "Eid-ul-Fitr" },
+  { date: "2027-03-22", name: "Holi" },
+  { date: "2027-03-26", name: "Good Friday" },
+  { date: "2027-04-14", name: "Dr. B.R. Ambedkar Jayanti" },
+  { date: "2027-04-15", name: "Ram Navami" },
+  { date: "2027-04-19", name: "Mahavir Jayanti" }
 ];
+
 const $ = id => document.getElementById(id);
 let holidays = [];
+
+function todayISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 
 function say(t, err){ const m=$("msg"); m.textContent=t; m.className=err?"err":""; }
 
@@ -91,10 +107,18 @@ function renderHolidays(){
   if (!holidays.length) {
     const li = document.createElement("li"); li.className="muted"; li.textContent="No holidays added yet."; ul.append(li); return;
   }
+  const today = todayISO();
   holidays.forEach((h, i) => {
+    const isPast = h.date < today;
+    const isToday = h.date === today;
     const li = document.createElement("li");
+    if (isPast) li.className = "past";
+
     const span = document.createElement("span");
-    span.innerHTML = `<strong>${h.date}</strong> — ${h.name || "Holiday"}`;
+    const badgeText = isToday ? "Today" : isPast ? "Past" : "Upcoming";
+    const badgeCls = isPast ? "badge" : "badge upcoming";
+    span.innerHTML = `<strong>${h.date}</strong> — ${h.name || "Holiday"} <span class="${badgeCls}">${badgeText}</span>`;
+
     const btn = document.createElement("button"); btn.type="button"; btn.className="rm"; btn.textContent="Remove";
     btn.onclick = () => { holidays.splice(i,1); renderHolidays(); };
     li.append(span, btn); ul.append(li);
@@ -113,22 +137,25 @@ $("addHol").onclick = () => {
 
 $("resetDefault").onclick = () => {
   holidays = DEFAULT_HOLIDAYS.map(h => ({ ...h }));
-  renderHolidays(); say("Restored default holidays.");
+  renderHolidays(); say("Restored default holidays — remember to click Save.");
 };
 
-$("save").onclick = () => {
+$("save").onclick = async () => {
   const startDate = $("startDate").value, midTermDate = $("midTermDate").value, endDate = $("endDate").value;
   if (!startDate || !endDate || endDate < startDate) return say("End date must be on or after the start date.", true);
   localStorage.setItem("dtu-semester", JSON.stringify({ startDate, midTermDate, endDate, holidays, savedAt: new Date().toISOString() }));
-  say("Saved! Open Dashboard & Marking to track attendance.");
+  markDirty();
+  say("Saved locally! Syncing…");
+  const synced = await syncNow();
+  say(synced ? "Saved & synced! Open Dashboard & Marking to track attendance." : "Saved locally! Open Dashboard & Marking to track attendance.");
 };
 
 try {
   const saved = JSON.parse(localStorage.getItem("dtu-semester") || "null");
   if (saved) {
-    $("startDate").value = saved.startDate || "2026-08-25";
-    $("midTermDate").value = saved.midTermDate || "2026-10-15";
-    $("endDate").value = saved.endDate || "2026-12-04";
+    $("startDate").value = saved.startDate || "2027-01-01";
+    $("midTermDate").value = saved.midTermDate || "2027-02-26";
+    $("endDate").value = saved.endDate || "2027-04-30";
     holidays = Array.isArray(saved.holidays) ? saved.holidays : DEFAULT_HOLIDAYS.map(h=>({...h}));
   } else {
     holidays = DEFAULT_HOLIDAYS.map(h=>({...h}));
