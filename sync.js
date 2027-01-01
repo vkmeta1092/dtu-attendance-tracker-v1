@@ -111,3 +111,83 @@ export function initAutoSync(onStatus) {
     syncNow(onStatus);
   }
 }
+// Clear ONLY this app's localStorage keys (leaves other sites/browser data alone)
+export function clearLocalAppData() {
+  const keys = [
+    "dtu-timetable",
+    "dtu-semester",
+    "dtu-subject-names",
+    "dtu-records",
+    DIRTY_KEY,
+    LAST_SYNC_KEY
+  ];
+  keys.forEach((k) => localStorage.removeItem(k));
+}
+
+// Pull saved data from Supabase back into localStorage (for login on any device)
+export async function pullFromCloud(onStatus) {
+  if (!navigator.onLine) return false;
+  const session = await getVerifiedGoogleSession();
+  if (!session) return false;
+
+  const userId = session.user.id;
+  try {
+    onStatus?.("Restoring data…");
+
+    const [
+      { data: profile },
+      { data: semRow },
+      { data: subjectRows },
+      { data: recordRows }
+    ] = await Promise.all([
+      supabase.from("profiles").select("selected_group").eq("user_id", userId).maybeSingle(),
+      supabase.from("semester_config").select("*").eq("user_id", userId).maybeSingle(),
+      supabase.from("subjects").select("code, display_name").eq("user_id", userId),
+      supabase.from("attendance_records").select("class_date, code, kind, start_time, status").eq("user_id", userId)
+    ]);
+
+    // 1. Restore semester dates & holidays
+    if (semRow) {
+      localStorage.setItem("dtu-semester", JSON.stringify({
+        startDate: semRow.start_date,
+        endDate: semRow.end_date,
+        midTermDate: semRow.mid_term_date || semRow.end_date,
+        holidays: semRow.holidays || []
+      }));
+    }
+
+    // 2. Restore friendly subject names
+    if (subjectRows?.length) {
+      const names = {};
+      for (const r of subjectRows) names[r.code] = r.display_name;
+      localStorage.setItem("dtu-subject-names", JSON.stringify(names));
+    }
+
+    // 3. Restore attendance marks
+    if (recordRows?.length) {
+      const records = {};
+      for (const r of recordRows) {
+        records[`${r.class_date}|${r.code}|${r.kind}|${r.start_time}`] = r.status;
+      }
+      localStorage.setItem("dtu-records", JSON.stringify(records));
+    }
+
+    // 4. Keep selected group synced if timetable already exists locally
+    if (profile?.selected_group) {
+      const tt = JSON.parse(localStorage.getItem("dtu-timetable") || "null");
+      if (tt) {
+        tt.group = profile.selected_group;
+        localStorage.setItem("dtu-timetable", JSON.stringify(tt));
+      }
+    }
+
+    localStorage.removeItem(DIRTY_KEY);
+    localStorage.setItem(LAST_SYNC_KEY, new Date().toISOString());
+    onStatus?.("Synced ✓");
+    return true;
+  } catch (err) {
+    console.warn("Could not restore from cloud:", err);
+    onStatus?.("Sync pending");
+    return false;
+  }
+}
