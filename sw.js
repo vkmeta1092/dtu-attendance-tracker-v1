@@ -1,6 +1,6 @@
 // Auto-updated version string isn't even required for HTML/JS anymore
 // because we use Network-First below. Bump this only if you add/remove assets.
-const CACHE_NAME = "dtu-attendance-v4";
+const CACHE_NAME = "dtu-attendance-v5";
 const ASSETS = [
   "./",
   "./index.html",
